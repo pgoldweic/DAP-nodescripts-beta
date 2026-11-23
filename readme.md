@@ -15,6 +15,7 @@ At the least, you should insert your CD2 client ID and secret as the values for 
     - maxSimultaneousQueries = 10 (controls the number of retrieval jobs -one per table- that are created simultaneously. The next batch of jobs will not be created until the running batch has finished downloading).
     - topFolder:. (determines the base folder for all downloads - by default it uses the current folder).
     - includeSchemaVersionInFilenames = false (controls whether file names include schema version numbers)
+    - POLL_DEBUG = false (if set to true, the snapshots script logs additional debug information during job polling)
 
 All requests to the DAP API go through dapClient.js, which coordinates them across all table retrievals running at the same time in order to respect DAP's rate limits. When DAP answers with a 429 (Too Many Requests) error, ALL requests are paused for the time given in the response's Retry-After header and the request is then retried. The following optional parameters control this behavior:
 
