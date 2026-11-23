@@ -38,10 +38,12 @@ assert.deepStrictEqual(partitionArrayIntoGroups(tables, '10').map(g => g.length)
 assert.deepStrictEqual(partitionArrayIntoGroups(tables, Number('10')).map(g => g.length), [10, 10, 10, 10, 10, 10, 10, 10, 10, 5])
 console.log('OK partitionArrayIntoGroups groups by a numeric size (and NOT by a string size)')
 
-// each script must convert maxSimultaneousQueries to a number before using it
+// each script's last assignment of maxSimultaneousQueries (e.g. from command line args in the Splunk add-on) must convert it to a number
 for (const script of ['allSnapshots-beta.js', 'allIncrementals-beta.js']) {
 	const source = Fs.readFileSync(path.join(__dirname, '..', script), 'utf8')
-	assert.ok(/maxSimultaneousQueries\s*=\s*Number\(/.test(source), script + ' should convert maxSimultaneousQueries with Number(...)')
+	const assignments = source.split(/\r?\n/).filter(line => /^\s*(var |const |let )?maxSimultaneousQueries\s*=[^=]/.test(line))
+	const lastAssignment = assignments[assignments.length - 1] || ''
+	assert.ok(/=\s*Number\(/.test(lastAssignment), script + ' should convert maxSimultaneousQueries with Number(...), found: ' + lastAssignment)
 	console.log('OK ' + script + ' converts maxSimultaneousQueries to a number')
 }
 console.log('PASSED partitionGroups.test.js')

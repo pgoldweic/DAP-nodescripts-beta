@@ -7,7 +7,7 @@
     "start": "node allSnapshots-beta.js",
     "incrementals": "node allIncrementals-beta.js",
     "snapshots": "node allSnapshots-beta.js",
-    "test": "node test/partitionGroups.test.js && node test/dapClient.rateLimit.test.js"
+    "test": "node test/partitionGroups.test.js && node test/dapClient.rateLimit.test.js && node test/scripts.mockDap.test.js"
   },
   "dependencies": {
     "dotenv": "^7.0.0",
