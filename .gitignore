@@ -7,3 +7,8 @@ snapshot_*/
 
 Alpha
 .project
+# local-only private folders/files (kept out of the public repo)
+data/
+logs
+mytest-*/
+testDirs.js
