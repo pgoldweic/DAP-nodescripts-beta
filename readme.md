@@ -16,6 +16,20 @@ At the least, you should insert your CD2 client ID and secret as the values for 
     - topFolder:. (determines the base folder for all downloads - by default it uses the current folder).
     - includeSchemaVersionInFilenames = false (controls whether file names include schema version numbers)
 
+All requests to the DAP API go through dapClient.js, which coordinates them across all table retrievals running at the same time in order to respect DAP's rate limits. When DAP answers with a 429 (Too Many Requests) error, ALL requests are paused for the time given in the response's Retry-After header and the request is then retried. The following optional parameters control this behavior:
+
+    - dap_maxConcurrentRequests = 3 (maximum number of DAP API requests in flight at any one time)
+    - dap_minRequestSpacingMs = 500 (minimum number of milliseconds between consecutive DAP API requests)
+    - dap_maxRateLimitRetries = 8 (number of times a rate-limited request is retried before giving up)
+    - dap_fallbackRetryAfterMs = 30000 (pause used, doubling on each retry, when a 429 comes without a Retry-After header)
+    - dap_maxRetryAfterMs = 300000 (upper limit for any single pause)
+    - RATE_LIMIT_DEBUG = true (logs each rate-limit pause, prefixed by [DAP RATE])
+
+## Testing
+The tests run against a local mock server (no requests are sent to DAP). Type:
+
+    npm test
+
 ## Usage
 To run a full set of snapshot retrievals, type:
 

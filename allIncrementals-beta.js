@@ -4,8 +4,9 @@ require('dotenv').config({path: __dirname + '/.env'});
 const base_URL = process.env.dap_URL
 const dap_URL = base_URL + "/dap"
 
-const axios = require('axios').default;
-const sleepMs = process.env.sleepMilliseconds || 10000
+// 11/23/26 all DAP API requests now go through dapRequest (global rate-limit coordination across all table retrievals)
+const { dapRequest, describeError, logRateLimitSummary } = require('./dapClient')
+const sleepMs = Number(process.env.sleepMilliseconds || 10000)
 
 const Fs = require('fs')  
 const fs = require('fs').promises;
@@ -25,7 +26,8 @@ const pollJobEndpointBase  = dap_URL + "/job/"
 const tableListingEndpoint = dap_URL + "/query/canvas/table"
 
 // maximum number of simultaneous queries to be sent to the DAP service
-const maxSimultaneousQueries = process.env.dap_maxSimultQueries || 10
+// 11/23/26 must be a number (a string value made partitionArrayIntoGroups put ALL tables into a single group)
+const maxSimultaneousQueries = Number(process.env.dap_maxSimultQueries || process.env.maxSimultaneousQueries || 10) // 11/23/26 readme documents maxSimultaneousQueries
 
 // will hold the currently valid auth token
 var currentlyValidToken = undefined
@@ -47,15 +49,15 @@ console.log("Top folder for file storage is: ", defaultTopFolder)
  */
 const obtainAuth = async (authEndpoint, authData, complete) =>  {
 	try {
-		const response =  await axios({
+		const response =  await dapRequest({
 			method: 'POST',
 			url: authEndpoint,
 			auth: { username: process.env.CD2ClientID, password: process.env.CD2Secret}, // 5/5/23
-			data: querystring.stringify(authData), 
-			// 5/5/23 headers: {"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " + 
+			data: querystring.stringify(authData),
+			// 5/5/23 headers: {"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " +
 			// 5/5/23 process.env.CD2ApiKey} // 12/7/22
 			headers: {"Content-Type": "application/x-www-form-urlencoded"} // 5/5/23
-		})
+		}, "auth")
 		//console.log("Obtained response from Axios: ", response)
 		//console.log("Obtained response from Axios with .json form: ", response.json())
 		if (response && response.data && response.data.access_token) {
@@ -69,8 +71,7 @@ const obtainAuth = async (authEndpoint, authData, complete) =>  {
 			return complete ? response.data : response.data.access_token
 		}
 	} catch(error) {
-		console.log("Obtained error from Axios when requesting auth token: ", error)
-		console.error(error, error.stack)
+		console.log("Obtained error from Axios when requesting auth token: ", describeError(error))
 		return undefined
 	}
 }
@@ -139,8 +140,8 @@ const retrieveTable = async (table, format, authResponse, filter, since, until) 
 		console.log("Table to be queried: " + table + " using settings: ", queryParams)
 		
 		try {
-			const response = await axios( { method: 'POST', url: queryTableEndpoint, data: queryParams, 
-				headers: authHeaders})
+			const response = await dapRequest( { method: 'POST', url: queryTableEndpoint, data: queryParams,
+				headers: authHeaders}, "query " + table)
 			if (response && response.data) {
 				//console.log("Obtained response to job creation: ", response.data)
 				console.log("Job " + response.data.id + " was successfully created for retrieval of " + table + " with " + 
@@ -148,8 +149,7 @@ const retrieveTable = async (table, format, authResponse, filter, since, until) 
 				return response.data
 			}
 		} catch (error) {
-			console.log("Obtained error from Axios when creating retrieval job: ", error)
-			console.error(error, error.stack)
+			console.log("Obtained error from Axios when creating retrieval job for table: " + table, describeError(error))
 			throw error
 		}
 	}
@@ -179,7 +179,8 @@ const monitorJob = async (jobId, authResponse) => {
 			jwt = authResponse.access_token ? authResponse.access_token : authResponse
 			authHeaders = { "x-instauth": jwt } 
 			try {
-				let response = await axios( { method: 'GET', url: pollJobEndpoint, headers: authHeaders})
+				// 11/23/26 rate limitation errors (429) are retried within dapRequest
+				let response = await dapRequest( { method: 'GET', url: pollJobEndpoint, headers: authHeaders}, "poll job " + jobId)
 				if (response && response.data) {
 					jobStatus = response.data.status
 					if (jobStatus !== "running" && jobStatus !== "waiting") {
@@ -194,8 +195,7 @@ const monitorJob = async (jobId, authResponse) => {
 				}
 			} catch(error) {
 				console.log("Oops! Job may have failed!:", jobId)
-				console.log("Obtained error from Axios when polling job status: ", error)
-				console.error(error, error.stack)
+				console.log("Obtained error from Axios when polling job status: ", describeError(error))
 				throw error
 			}
 		}
@@ -219,16 +219,15 @@ const retrieveObjectURLs = async (responseData, authResponse)=> {
 		console.log("Will now retrieve data for completed job: " + id + " which has ended at: " + at)
 		let endpointObjectsList = dap_URL + "/object/url"
 		try {
-			let response = await axios( { method: 'POST', url: endpointObjectsList, headers: authHeaders, 
-				data: objects})
+			let response = await dapRequest( { method: 'POST', url: endpointObjectsList, headers: authHeaders,
+				data: objects}, "object urls for job " + id)
 			if (response && response.data) {
 				console.log("Obtained object URLs response as follows: ", response.data)
 				return response.data.urls
 			}
 		} catch(error) {
 			console.log("Oops! Could NOT retrieve object URLs !:", responseData)
-			console.log("Obtained error from Axios when retrieving object URLs: ", error)
-			console.error(error, error.stack)
+			console.log("Obtained error from Axios when retrieving object URLs: ", describeError(error))
 			throw error
 		}
 	}
@@ -405,8 +404,8 @@ const retrieveCompleteTable = async(table, since, until, folderName, lastSchemaV
 	} catch (error) {
 		console.log("Catching uncaught exception within retrieveCompleteTable! - unable to retrieve: " + 
 				table + " at time: " + new Date())
-		console.error(error, error.stack)
-		return {error: error, table: table}
+		console.error(describeError(error))
+		return {error: describeError(error), table: table} // 11/23/26 avoid logging credentials in the request config later on
 	}
 }
 
@@ -527,6 +526,7 @@ const retrieveIncrementalTableSubset = async(tablesList, folderName, until)=> {
 	console.log("Incremental table subset retrieval has ended!")
 	console.log("The following tables in this set were successfully retrieved: ", allSuccessfulRetrievals)
 	console.log(allFailedRetrievals.length + " errors have occurred as follows: ", allFailedRetrievals )
+	logRateLimitSummary() // 11/23/26
 }
 
 /** Creates an ISO formatted version of the given date in string form, sanitized to avoid colons and periods
@@ -574,7 +574,7 @@ const retrieveTableListing = async (authResponse) =>  {
 		let authHeaders = { "x-instauth": authToken } 
 		console.log("About to query for table listing...")
 		try {
-			const response = await axios( { method: 'GET', url: tableListingEndpoint, headers: authHeaders})
+			const response = await dapRequest( { method: 'GET', url: tableListingEndpoint, headers: authHeaders}, "table listing")
 			if (response && response.data) {
 				console.log("Obtained response to table listing: ", response.data)
 				//console.log("Will return: ", response.data.tables)
@@ -583,8 +583,7 @@ const retrieveTableListing = async (authResponse) =>  {
 				console.log("Warning! cannot interpret the response to the listing request!", response)
 			}
 		} catch (error) {
-			console.log("Obtained error from Axios when creating table listing job", error)
-			console.error(error, error.stack)
+			console.log("Obtained error from Axios when creating table listing job", describeError(error))
 			throw error
 		}
 	}
@@ -604,8 +603,7 @@ const updateAllTables = async (folderName, updateTime) => {
 				return await retrieveIncrementalTableSubset(allTables, folderName, updateTime)
 			}
 		} catch (error) {
-			console.error(error, error.stack)
-			console.log("Error: Uncaught exception at the top script level - terminating full table update script", error)
+			console.log("Error: Uncaught exception at the top script level - terminating full table update script", describeError(error))
 		}
 	}
 }

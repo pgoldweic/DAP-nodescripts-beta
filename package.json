@@ -7,7 +7,7 @@
     "start": "node allSnapshots-beta.js",
     "incrementals": "node allIncrementals-beta.js",
     "snapshots": "node allSnapshots-beta.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node test/partitionGroups.test.js && node test/dapClient.rateLimit.test.js"
   },
   "dependencies": {
     "dotenv": "^7.0.0",
