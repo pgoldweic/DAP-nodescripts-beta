@@ -133,10 +133,13 @@ const describeError = (error) => {
 }
 
 /** Logs a summary of all DAP requests issued by this process so far
+ *
+ * @param runName optional name of the run being summarized (e.g. 'incrementals' or 'snapshots'), included in the log
+ * line (11/25/26) so that it is clear which kind of run has just completed
  */
-const logRateLimitSummary = () => {
-	console.log("DAP request summary: requests=" + stats.requests + ", rateLimitEvents=" + stats.rateLimitEvents +
-		", totalGlobalCooldownMs=" + stats.cooldownMs)
+const logRateLimitSummary = (runName) => {
+	console.log("DAP request summary" + (runName ? " (" + runName + " run completed)" : "") + ": requests=" +
+		stats.requests + ", rateLimitEvents=" + stats.rateLimitEvents + ", totalGlobalCooldownMs=" + stats.cooldownMs)
 }
 
 module.exports = { dapRequest, describeError, logRateLimitSummary }

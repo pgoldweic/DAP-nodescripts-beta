@@ -522,7 +522,7 @@ const retrieveIncrementalTableSubset = async(tablesList, folderName, until)=> {
 	console.log("Incremental table subset retrieval has ended!")
 	console.log("The following tables in this set were successfully retrieved: ", allSuccessfulRetrievals)
 	console.log(allFailedRetrievals.length + " errors have occurred as follows: ", allFailedRetrievals )
-	logRateLimitSummary() // 11/23/26
+	logRateLimitSummary("incrementals") // 11/23/26
 }
 
 /** Creates an ISO formatted version of the given date in string form, sanitized to avoid colons and periods

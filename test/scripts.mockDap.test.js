@@ -148,6 +148,9 @@ const checkRun = (scriptName, run) => {
 	// lines continuing a multi-line value (e.g. an object or array) start with blanks or closing brackets
 	const untimed = lines.filter(line => !/^[\s\]})]/.test(line) && !new RegExp('^' + TIMESTAMP + ' ').test(line))
 	check(untimed.length === 0, untimed.length + ' log line(s) do not start with a timestamp, e.g.: ' + untimed[0])
+	const runName = /incremental/i.test(scriptName) ? 'incrementals' : 'snapshots'
+	check(run.output.indexOf('DAP request summary (' + runName + ' run completed): ') >= 0,
+		'the DAP request summary line should name the ' + runName + ' run')
 	console.log(scriptName + ': exit=' + run.code + ' maxActiveTables=' + state.maxActiveTables + ' maxInFlight=' + state.maxInFlight +
 		' rateLimited=' + state.cooldowns.length + ' sentDuringCooldown=' + sentDuringCooldown +
 		' tablesRetrieved=' + state.completedTables.size + '/' + TABLES.length)

@@ -99,7 +99,7 @@ function recordPollEnd(jobId, status, startTime) {
 }
 
 function logGlobalSummary() {
-  logRateLimitSummary(); // 11/23/26 rate limit events are now recorded by dapClient.js
+  logRateLimitSummary("snapshots"); // 11/23/26 rate limit events are now recorded by dapClient.js
   if (!POLL_DEBUG_ENABLED) return;
   const totals = Object.values(pollMetrics.jobs).reduce(
     (acc, j) => {
