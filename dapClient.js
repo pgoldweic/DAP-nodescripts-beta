@@ -10,7 +10,7 @@
  */
 const axios = require('axios').default;
 
-const maxConcurrentRequests = Number(process.env.dap_maxConcurrentRequests || 3)
+const maxConcurrentRequests = Number(process.env.dap_maxConcurrentRequests || 10) // 11/24/26 PG changed default from 3 to 10. 
 const minRequestSpacingMs = Number(process.env.dap_minRequestSpacingMs || 500)
 const maxRateLimitRetries = Number(process.env.dap_maxRateLimitRetries || 8)
 // used when a 429 carries no (parsable) Retry-After header: doubles on each attempt, capped
