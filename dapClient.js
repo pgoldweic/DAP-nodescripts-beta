@@ -30,7 +30,7 @@ function delay(time) {
 }
 
 function rlLog(...args) {
-	if (RATE_LIMIT_DEBUG_ENABLED) console.log(new Date().toISOString(), '[DAP RATE]', ...args)
+	if (RATE_LIMIT_DEBUG_ENABLED) console.log('[DAP RATE]', ...args) // 11/25/26 timestamp now added by runLog.js
 }
 
 console.log("DAP client settings: maxConcurrentRequests=" + maxConcurrentRequests + ", minRequestSpacingMs=" +
@@ -116,9 +116,9 @@ const dapRequest = async (config, label) => {
 /** Returns a loggable summary of an error, omitting request configuration/headers (which hold credentials and tokens)
  */
 const describeError = (error) => {
-	if (!error) return error
+	if (!error || typeof error !== 'object') return error
 	if (!error.config && !error.response) {// not an axios error
-		return { message: error.message, stack: error.stack }
+		return { message: error.message, code: error.code, stack: error.stack }
 	}
 	const response = error.response
 	return {

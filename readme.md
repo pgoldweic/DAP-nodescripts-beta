@@ -26,6 +26,9 @@ All requests to the DAP API go through dapClient.js, which coordinates them acro
     - dap_maxRetryAfterMs = 300000 (upper limit for any single pause)
     - RATE_LIMIT_DEBUG = true (logs each rate-limit pause, prefixed by [DAP RATE])
 
+## Logging
+Every log line starts with its time (ISO format, UTC). Each run starts with a line such as '=== allIncrementals-beta.js run START (pid 1234, node v24.11.0) ===' and ends with a line such as '=== allIncrementals-beta.js run END (pid 1234, exit code 0, duration 00:42:10) ===', which makes it easy to tell runs apart when several of them log to the same file. Errors are logged in a short form, which never includes credentials or auth tokens.
+
 ## Testing
 The tests run against a local mock server (no requests are sent to DAP). Type:
 

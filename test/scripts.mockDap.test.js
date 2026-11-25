@@ -6,7 +6,8 @@
  *  - no more than dap_maxConcurrentRequests DAP requests are in flight at the same time
  *  - once a 429 is received, no request is sent until its Retry-After period is over
  *  - every table is still retrieved successfully (429s are retried)
- *  - the script output (i.e. what ends up in dap2.log) contains neither the client secret nor the auth token </p>
+ *  - the script output (i.e. what ends up in dap2.log) contains neither the client secret nor the auth token
+ *  - the output starts with the run's START line, ends with its END line, and every log line starts with a timestamp </p>
  *
  * <p> Settings are passed both as command line args (as the Splunk add-on does) and as environment variables (as the
  * standalone scripts expect), so this same test works for both versions of the scripts. </p>
@@ -34,6 +35,7 @@ const TOKEN = jwts.sign({ sub: 'mock' }, 'mock-signing-key', { expiresIn: 3600 }
 const RETRY_AFTER_SECONDS = 1
 const TOLERANCE_MS = 100 // requests arriving this soon after a 429 may have been sent before the client could see it
 const SCRIPT_TIMEOUT_MS = 120000
+const TIMESTAMP = '\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z'
 
 const runScript = (scriptName) => new Promise((resolve, reject) => {
 	const state = {
@@ -137,6 +139,15 @@ const checkRun = (scriptName, run) => {
 		'all ' + TABLES.length + ' tables should be retrieved, got ' + state.completedTables.size)
 	check(run.output.indexOf(CLIENT_SECRET) < 0, 'output contains the client secret')
 	check(run.output.indexOf(TOKEN) < 0, 'output contains the auth token')
+	// 11/25/26 run logging (runLog.js): START/END lines and timestamps on every log line
+	const lines = run.output.split(/\r?\n/).filter(line => line.length > 0)
+	check(new RegExp('^' + TIMESTAMP + ' === ' + scriptName + ' run START ').test(lines[0]),
+		'the first output line should be the run\'s START line, got: ' + lines[0])
+	check(new RegExp('^' + TIMESTAMP + ' === ' + scriptName + ' run END \\(pid \\d+, exit code 0, ').test(lines[lines.length - 1]),
+		'the last output line should be the run\'s END line, got: ' + lines[lines.length - 1])
+	// lines continuing a multi-line value (e.g. an object or array) start with blanks or closing brackets
+	const untimed = lines.filter(line => !/^[\s\]})]/.test(line) && !new RegExp('^' + TIMESTAMP + ' ').test(line))
+	check(untimed.length === 0, untimed.length + ' log line(s) do not start with a timestamp, e.g.: ' + untimed[0])
 	console.log(scriptName + ': exit=' + run.code + ' maxActiveTables=' + state.maxActiveTables + ' maxInFlight=' + state.maxInFlight +
 		' rateLimited=' + state.cooldowns.length + ' sentDuringCooldown=' + sentDuringCooldown +
 		' tablesRetrieved=' + state.completedTables.size + '/' + TABLES.length)
