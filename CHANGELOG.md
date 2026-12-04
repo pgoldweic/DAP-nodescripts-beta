@@ -1,5 +1,16 @@
 # Changelog
 
+## December 2026: dependency updates
+
+- The Dependabot updates merged on GitHub between May and November 2026 (axios 0.30.2 → 0.34.0, form-data 4.0.4 →
+  4.0.6, lodash 4.17.21 → 4.18.1, jws 3.2.2 → 3.2.3) were merged with the November 2026 work below.
+- `package.json` now pins axios to `^0.34.0`. It still said `^0.30.2` (0.30.x only), which no longer matched
+  `package-lock.json`, so `npm ci` refused to install.
+- follow-redirects 1.15.9 → 1.16.3 ([GHSA-r4q5-vmmm-2653](https://github.com/advisories/GHSA-r4q5-vmmm-2653): older
+  versions could forward custom authentication headers, such as the DAP bearer token, to a different domain when
+  following a redirect). Only `package-lock.json` changed, since axios accepts `^1.15.4`.
+- `npm audit` reports no vulnerabilities, and `npm test` passes.
+
 ## November 2026: rate-limit (429) fix and clearer logs
 
 ### Rate limits (Nov 23)
